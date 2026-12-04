@@ -12,11 +12,13 @@ import { Input } from "@/components/ui/input";
 export default function BuscadorArticulo({
   articulos,
   cargando,
+  error,
   onElegir,
   inputRef,
 }: {
   articulos: ArticuloStock[];
   cargando: boolean;
+  error: string | null;
   onElegir: (articulo: ArticuloStock) => void;
   inputRef: RefObject<HTMLInputElement | null>;
 }) {
@@ -74,7 +76,7 @@ export default function BuscadorArticulo({
         >
           {resultados.length === 0 ? (
             <li className="px-3 py-2 text-sm text-muted-foreground">
-              {cargando ? "Cargando artículos…" : "Sin resultados."}
+              {cargando ? "Cargando artículos…" : error ? "No se pudieron cargar los artículos." : "Sin resultados."}
             </li>
           ) : (
             resultados.map((a, i) => (

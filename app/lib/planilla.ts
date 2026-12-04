@@ -112,16 +112,22 @@ export function motivoPorDefecto(tipo: TipoRenglon): "Venta" | "Compra" {
   return tipo === "salida" ? "Venta" : "Compra";
 }
 
+// Minúsculas y sin acentos, para comparar marca/descripción como lo hace la
+// búsqueda de /stock (collation unicode_ci del backend).
+function plegar(texto: string): string {
+  return texto.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+}
+
 // Igual que el backend (codigoNorm): mayúsculas, sin espacios, guiones, puntos ni barras.
 export function normalizarCodigo(codigo: string): string {
-  return codigo.toUpperCase().replace(/[\s\-.\/\\]/g, "");
+  return codigo.toUpperCase().replace(/[\s\-./]/g, "");
 }
 
 export function buscarArticulos(articulos: ArticuloStock[], texto: string): ArticuloStock[] {
   const crudo = texto.trim();
   if (!crudo) return [];
   const norm = normalizarCodigo(crudo);
-  const minus = crudo.toLowerCase();
+  const minus = plegar(crudo);
 
   const exactos = norm ? articulos.filter((a) => a.codigoNorm === norm) : [];
   const exacto = exactos.length === 1 ? exactos[0] : null;
@@ -130,8 +136,8 @@ export function buscarArticulos(articulos: ArticuloStock[], texto: string): Arti
     (a) =>
       a !== exacto &&
       ((norm !== "" && a.codigoNorm.includes(norm)) ||
-        a.marca.toLowerCase().includes(minus) ||
-        a.descripcion.toLowerCase().includes(minus))
+        plegar(a.marca).includes(minus) ||
+        plegar(a.descripcion).includes(minus))
   );
   return (exacto ? [exacto, ...resto] : resto).slice(0, MAX_RESULTADOS_BUSQUEDA);
 }

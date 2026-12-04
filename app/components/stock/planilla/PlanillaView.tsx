@@ -81,30 +81,45 @@ export default function PlanillaView() {
   const cantidadRefs = useRef(new Map<string, HTMLInputElement>());
   const enfocarUid = useRef<string | null>(null);
 
-  useEffect(() => {
-    let activo = true;
-    (async () => {
-      try {
-        const todos: ArticuloStock[] = [];
-        let pagina = 1;
-        let totalPages = 1;
-        do {
-          const json = await apiFetch<PaginaStock>(`/api/stock?pageSize=500&page=${pagina}`);
-          todos.push(...json.items);
-          totalPages = json.totalPages;
-          pagina++;
-        } while (pagina <= totalPages);
-        if (activo) setArticulos(todos);
-      } catch (err) {
-        if (activo) setErrorCarga(err instanceof Error ? err.message : "No se pudieron cargar los artículos");
-      } finally {
-        if (activo) setCargando(false);
-      }
-    })();
-    return () => {
-      activo = false;
-    };
+  // Trae los artículos página por página y los va mostrando a medida que
+  // llegan: si falla la página 2, la 1 no se pierde. `cancelado` evita pisar
+  // el estado de una carga vieja (desmontaje o reintento).
+  const cargarArticulos = useCallback(async (cancelado: () => boolean) => {
+    try {
+      let pagina = 1;
+      let totalPages = 1;
+      do {
+        const json = await apiFetch<PaginaStock>(`/api/stock?pageSize=500&page=${pagina}`);
+        if (cancelado()) return;
+        setArticulos((prev) => (pagina === 1 ? json.items : [...prev, ...json.items]));
+        totalPages = json.totalPages;
+        pagina++;
+      } while (pagina <= totalPages);
+    } catch (err) {
+      if (!cancelado()) setErrorCarga(err instanceof Error ? err.message : "No se pudieron cargar los artículos");
+    } finally {
+      if (!cancelado()) setCargando(false);
+    }
   }, []);
+
+  const cargaVigente = useRef(0);
+
+  const invalidarCarga = useCallback(() => {
+    cargaVigente.current++;
+  }, []);
+
+  useEffect(() => {
+    const id = ++cargaVigente.current;
+    cargarArticulos(() => cargaVigente.current !== id);
+    return invalidarCarga;
+  }, [cargarArticulos, invalidarCarga]);
+
+  function reintentar() {
+    const id = ++cargaVigente.current;
+    setErrorCarga(null);
+    setCargando(true);
+    cargarArticulos(() => cargaVigente.current !== id);
+  }
 
   const registrarCantidad = useCallback((uid: string, el: HTMLInputElement | null) => {
     if (!el) {
@@ -168,10 +183,18 @@ export default function PlanillaView() {
       <BuscadorArticulo
         articulos={articulos}
         cargando={cargando}
+        error={errorCarga}
         onElegir={agregarRenglon}
         inputRef={buscadorRef}
       />
-      {errorCarga && <p className="text-sm text-destructive">{errorCarga}</p>}
+      {errorCarga && (
+        <div className="flex items-center gap-3">
+          <p className="text-sm text-destructive">{errorCarga}</p>
+          <Button type="button" variant="outline" size="sm" onClick={reintentar}>
+            Reintentar
+          </Button>
+        </div>
+      )}
 
       {borrador.renglones.length === 0 ? (
         <p className="text-sm text-muted-foreground">
