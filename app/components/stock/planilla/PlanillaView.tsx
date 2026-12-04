@@ -264,8 +264,10 @@ export default function PlanillaView() {
     setEnviandoPost(true);
     setAviso(null);
 
+    // Reintento: la traba viene de un envío anterior cuyo resultado no se sabe.
+    const eraReintento = actual.enviando;
     let b = actual;
-    if (!actual.enviando) {
+    if (!eraReintento) {
       b = { ...actual, enviando: true };
       guardarBorrador(b);
       emitir(b);
@@ -273,6 +275,12 @@ export default function PlanillaView() {
 
     try {
       const r = await confirmarPlanilla(b);
+      // Destrabar en un reintento solo vale con una respuesta que decide
+      // también sobre el envío anterior, con la misma clave y el mismo
+      // contenido: 400, 409 o los demás 4xx de este backend (origen, cuerpo
+      // mal formado o demasiado grande), que dependen del pedido y no del
+      // momento, así que el envío anterior recibió lo mismo. El 401 depende
+      // del momento (la sesión vence): ver el catch.
       switch (r.tipo) {
         case "grabada":
           borrarBorrador();
@@ -299,10 +307,13 @@ export default function PlanillaView() {
           break;
       }
     } catch (err) {
-      // confirmarPlanilla solo lanza SesionVencida: el 401 lo da el control de
-      // acceso antes de llegar a la ruta, así que no se grabó nada. Cualquier
-      // otra cosa deja la traba como está.
-      if (err instanceof SesionVencida) destrabar();
+      // confirmarPlanilla solo lanza SesionVencida. El 401 lo da el control
+      // de acceso antes de llegar a la ruta: prueba que ESTE pedido no grabó
+      // nada, pero no dice nada de un envío anterior. Por eso destraba solo
+      // si era el primer envío; en un reintento la traba sigue y, al volver a
+      // entrar, la planilla ofrece «Reintentar» otra vez. Cualquier otra
+      // excepción deja la traba como está.
+      if (err instanceof SesionVencida && !eraReintento) destrabar();
     } finally {
       postEnCurso.current = false;
       setEnviandoPost(false);
