@@ -1,6 +1,8 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { XIcon } from "lucide-react";
 import { apiFetch } from "@/app/lib/api";
 import {
   TIPO_MOVIMIENTO_LABELS,
@@ -68,7 +70,8 @@ function DeltaCell({ delta }: { delta: number }) {
 
 // Feed global de movimientos de todos los artículos. No usa useTablaRecurso:
 // no tiene filtros por columna, ni selección de filas, ni papelera.
-export default function MovimientosView() {
+export default function MovimientosView({ planillaInicial = null }: { planillaInicial?: number | null }) {
+  const router = useRouter();
   const [articulo, setArticulo] = useState<ArticuloStock | null>(null);
   const [tipo, setTipo] = useState<TipoMovimiento | "">("");
   const [desde, setDesde] = useState("");
@@ -78,29 +81,47 @@ export default function MovimientosView() {
   const [data, setData] = useState<ApiResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [reloadTick, setReloadTick] = useState(0);
+  const [planillaId, setPlanillaId] = useState<number | null>(planillaInicial);
+
+  // La URL manda: si ?planilla= cambia estando acá, el filtro la sigue (ajuste
+  // durante el render, no un efecto). Filtrar desde una fila actualiza el
+  // estado y la URL a la vez, así que ese cambio no se pisa.
+  const [planillaInicialPrev, setPlanillaInicialPrev] = useState(planillaInicial);
+  if (planillaInicial !== planillaInicialPrev) {
+    setPlanillaInicialPrev(planillaInicial);
+    setPlanillaId(planillaInicial);
+  }
+
+  // router.replace (no push) para que reload y "atrás" no acumulen entradas.
+  function filtrarPorPlanilla(id: number | null) {
+    setPlanillaId(id);
+    router.replace(id === null ? "/stock?tab=movimientos" : `/stock?tab=movimientos&planilla=${id}`);
+  }
 
   // Cualquier cambio de filtro vuelve a página 1. Ajuste de estado durante el
   // render, no un efecto (ver useTablaRecurso, mismo criterio).
-  const filtroKey = `${articulo?.id ?? ""}|${tipo}|${desde}|${hasta}|${pageSize}`;
+  const filtroKey = `${articulo?.id ?? ""}|${planillaId ?? ""}|${tipo}|${desde}|${hasta}|${pageSize}`;
   const [prevFiltroKey, setPrevFiltroKey] = useState(filtroKey);
   if (filtroKey !== prevFiltroKey) {
     setPrevFiltroKey(filtroKey);
     setPage(1);
   }
 
-  const hayFiltrosActivos = Boolean(articulo || tipo || desde || hasta);
+  const hayFiltrosActivos = Boolean(articulo || planillaId !== null || tipo || desde || hasta);
 
   function limpiarFiltros() {
     setArticulo(null);
     setTipo("");
     setDesde("");
     setHasta("");
+    if (planillaId !== null) filtrarPorPlanilla(null);
   }
 
   useEffect(() => {
     let active = true;
     const params = new URLSearchParams();
     if (articulo) params.set("articuloId", String(articulo.id));
+    if (planillaId !== null) params.set("planillaId", String(planillaId));
     if (tipo) params.set("tipo", tipo);
     if (desde) params.set("desde", desde);
     if (hasta) params.set("hasta", hasta);
@@ -121,7 +142,7 @@ export default function MovimientosView() {
     return () => {
       active = false;
     };
-  }, [articulo, tipo, desde, hasta, page, pageSize, reloadTick]);
+  }, [articulo, planillaId, tipo, desde, hasta, page, pageSize, reloadTick]);
 
   const rangoResultados = data
     ? data.total === 0
@@ -184,6 +205,13 @@ export default function MovimientosView() {
             />
           </div>
 
+          {planillaId !== null && (
+            <Button variant="secondary" onClick={() => filtrarPorPlanilla(null)} aria-label={`Quitar filtro de la planilla #${planillaId}`}>
+              Planilla #{planillaId}
+              <XIcon data-icon="inline-end" />
+            </Button>
+          )}
+
           {hayFiltrosActivos && (
             <Button variant="outline" onClick={limpiarFiltros}>
               Limpiar filtros
@@ -202,6 +230,12 @@ export default function MovimientosView() {
           </div>
         </div>
       </section>
+
+      {planillaId !== null && data?.items[0]?.planilla?.nota && (
+        <p className="mb-2 rounded-lg border border-zinc-200 bg-white px-4 py-2 text-sm text-zinc-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300">
+          <span className="font-medium">Nota de la planilla:</span> {data.items[0].planilla.nota}
+        </p>
+      )}
 
       <TablePaginationBar
         loading={loading}
@@ -273,6 +307,15 @@ export default function MovimientosView() {
                   </TableCell>
                   <TableCell className="whitespace-normal text-zinc-700 dark:text-zinc-300">
                     {m.motivo ?? "—"}
+                    {m.planillaId !== null && (
+                      <Badge
+                        variant="outline"
+                        className="ml-2 cursor-pointer hover:bg-muted"
+                        render={<button type="button" onClick={() => filtrarPorPlanilla(m.planillaId)} />}
+                      >
+                        Planilla #{m.planillaId}
+                      </Badge>
+                    )}
                   </TableCell>
                 </TableRow>
               ))

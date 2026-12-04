@@ -65,8 +65,14 @@ ABM con proveedor, marca, % de ganancia y un switch de activo. «Probar ahora» 
 ## Stock (`/stock`)
 
 - **Artículos.** Tabla con filtros, papelera, alta, edición, movimiento (entrada, salida o ajuste) e historial.
-- **Movimientos.** Historial de todos los artículos, con filtros.
+- **Movimientos.** Historial de todos los artículos, con filtros. Los movimientos de una planilla llevan la etiqueta «Planilla #N» en el motivo; al hacer clic se filtra por esa planilla (chip «Planilla #N ×» para quitarlo, y la nota de la planilla arriba de la tabla). La URL `/stock?tab=movimientos&planilla=N` abre el filtro directo; un valor inválido se ignora.
 - **Reposición.** Artículos en el mínimo o por debajo, con el proveedor más barato del catálogo.
+
+El botón «Cargar planilla» del encabezado (visible en las tres pestañas) lleva a `/stock/planilla`. La URL también acepta `?tab=articulos|movimientos|reposicion`.
+
+### Cargar planilla (`/stock/planilla`)
+
+Carga varios movimientos de stock juntos. Se arma una lista de renglones (artículo, tipo y cantidad), con una nota opcional; antes de confirmar hay una vista previa con el resultado de cada renglón. Mientras se carga, el borrador se guarda en el navegador, así que un reload no lo pierde. Al confirmar, la planilla queda trabada: si la respuesta se pierde o se cierra la pestaña, al volver solo se ofrece «Reintentar» con el mismo contenido, y un conflicto muestra un enlace a los movimientos ya registrados. Al confirmar, redirige a Movimientos filtrado por la planilla creada.
 
 ## Equivalencias (`/equivalencias`)
 
