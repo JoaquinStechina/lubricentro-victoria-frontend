@@ -72,7 +72,7 @@ El botón «Cargar planilla» del encabezado (visible en las tres pestañas) lle
 
 ### Cargar planilla (`/stock/planilla`)
 
-Carga varios movimientos de stock juntos. Se arma una lista de renglones (artículo, tipo y cantidad), con una nota opcional; antes de confirmar hay una vista previa con el resultado de cada renglón. Mientras se carga, el borrador se guarda en el navegador, así que un reload no lo pierde. Al confirmar, la planilla queda trabada: si la respuesta se pierde o se cierra la pestaña, al volver solo se ofrece «Reintentar» con el mismo contenido, y un conflicto muestra un enlace a los movimientos ya registrados. Al confirmar, redirige a Movimientos filtrado por la planilla creada.
+Carga varios movimientos de stock juntos. Se arma una lista de renglones (artículo, tipo, cantidad y motivo), con una nota opcional; antes de confirmar hay una vista previa con el resultado de cada renglón. Mientras se carga, el borrador se guarda en el navegador, así que un reload no lo pierde. Al confirmar, la planilla queda trabada: si la respuesta se pierde o se cierra la pestaña, al volver solo se ofrece «Reintentar» con el mismo contenido, y un conflicto muestra un enlace a los movimientos ya registrados. Al confirmar, redirige a Movimientos filtrado por la planilla creada.
 
 ## Equivalencias (`/equivalencias`)
 

@@ -83,7 +83,7 @@ export function estaBajoMinimo(articulo: { cantidad: number; minimo: number | nu
   return articulo.minimo !== null && articulo.cantidad <= articulo.minimo;
 }
 
-// Planilla de movimientos — ver backend/src/routes/stock.ts (/api/stock/planillas).
+// Planilla de movimientos — ver backend/src/routes/planillasStock.ts (/api/stock/planillas).
 export type TipoRenglon = "entrada" | "salida";
 export type AvisoRenglon =
   | { tipo: "negativo" }

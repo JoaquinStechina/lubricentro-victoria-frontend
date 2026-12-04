@@ -143,7 +143,7 @@ export default function PlanillaView() {
         pagina++;
       } while (pagina <= totalPages);
     } catch (err) {
-      if (!cancelado()) setErrorCarga(err instanceof Error ? err.message : "No se pudieron cargar los artículos");
+      if (!cancelado()) setErrorCarga(mensajeDeError(err));
     } finally {
       if (!cancelado()) setCargando(false);
     }
@@ -234,10 +234,10 @@ export default function PlanillaView() {
     setPreparando(true);
     try {
       const vista = await previsualizarPlanilla(b);
-      vistaPrevia.anotarVista(clave, vista);
       // Si los renglones cambiaron mientras tanto, esta vista ya no los
-      // describe: no se abre nada y hay que volver a confirmar.
+      // describe: no se anota ni se abre nada y hay que volver a confirmar.
       if (claveRenglones(getSnapshot()) !== clave) return;
+      vistaPrevia.anotarVista(clave, vista);
       if (vista.errores.length > 0) {
         setAviso({ tipo: "error", texto: "Hay renglones con errores: corregilos o quitalos antes de confirmar." });
         return;
@@ -352,22 +352,18 @@ export default function PlanillaView() {
         {fechaBorrador ? `Borrador del ${fechaBorrador}` : "Sin borrador"}
       </p>
 
-      <BuscadorArticulo
-        articulos={articulos}
-        cargando={cargando}
-        error={errorCarga}
-        onElegir={agregarRenglon}
-        inputRef={buscadorRef}
-        deshabilitado={bloqueada}
-      />
-      {errorCarga && (
-        <div className="flex items-center gap-3">
-          <p className="text-sm text-destructive">{errorCarga}</p>
-          <Button type="button" variant="outline" size="sm" onClick={reintentar}>
-            Reintentar
-          </Button>
-        </div>
-      )}
+      <div className="flex max-w-xl flex-col gap-1.5">
+        <Label htmlFor="planilla-nota">Nota (opcional)</Label>
+        <Input
+          id="planilla-nota"
+          value={borrador.nota}
+          disabled={bloqueada}
+          onChange={(e) => {
+            const nota = e.target.value;
+            editarYOlvidarError((b) => ({ ...b, nota }));
+          }}
+        />
+      </div>
 
       {borrador.renglones.length === 0 ? (
         <p className="text-sm text-muted-foreground">
@@ -406,18 +402,22 @@ export default function PlanillaView() {
         </Table>
       )}
 
-      <div className="flex max-w-xl flex-col gap-1.5">
-        <Label htmlFor="planilla-nota">Nota (opcional)</Label>
-        <Input
-          id="planilla-nota"
-          value={borrador.nota}
-          disabled={bloqueada}
-          onChange={(e) => {
-            const nota = e.target.value;
-            editarYOlvidarError((b) => ({ ...b, nota }));
-          }}
-        />
-      </div>
+      <BuscadorArticulo
+        articulos={articulos}
+        cargando={cargando}
+        error={errorCarga}
+        onElegir={agregarRenglon}
+        inputRef={buscadorRef}
+        deshabilitado={bloqueada}
+      />
+      {errorCarga && (
+        <div className="flex items-center gap-3">
+          <p className="text-sm text-destructive">{errorCarga}</p>
+          <Button type="button" variant="outline" size="sm" onClick={reintentar}>
+            Reintentar
+          </Button>
+        </div>
+      )}
 
       {/* Pie fijo: traba, mensajes, resumen y acciones. */}
       <div className="sticky bottom-0 z-[5] -mx-6 flex flex-col gap-3 border-t border-zinc-200 bg-zinc-50/95 px-6 py-3 backdrop-blur sm:-mx-10 sm:px-10 dark:border-zinc-800 dark:bg-black/95">

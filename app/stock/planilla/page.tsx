@@ -23,8 +23,10 @@ export default function PlanillaPage() {
               Cargar planilla
             </h1>
           </div>
-          <ThemeToggle />
-          <BotonSalir />
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <BotonSalir />
+          </div>
         </header>
 
         <PlanillaView />

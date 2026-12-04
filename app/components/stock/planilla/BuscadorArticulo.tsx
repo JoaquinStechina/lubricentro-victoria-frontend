@@ -78,7 +78,7 @@ export default function BuscadorArticulo({
         <ul
           id="planilla-resultados"
           role="listbox"
-          className="absolute z-10 mt-1 w-full overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-md"
+          className="absolute bottom-full z-10 mb-1 w-full overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-md"
         >
           {resultados.length === 0 ? (
             <li className="px-3 py-2 text-sm text-muted-foreground">
