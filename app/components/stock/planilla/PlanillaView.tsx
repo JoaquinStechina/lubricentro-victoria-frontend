@@ -91,7 +91,9 @@ export default function PlanillaView() {
       do {
         const json = await apiFetch<PaginaStock>(`/api/stock?pageSize=500&page=${pagina}`);
         if (cancelado()) return;
-        setArticulos((prev) => (pagina === 1 ? json.items : [...prev, ...json.items]));
+        // `actual` y no `pagina`: el updater puede correr después del pagina++.
+        const actual = pagina;
+        setArticulos((prev) => (actual === 1 ? json.items : [...prev, ...json.items]));
         totalPages = json.totalPages;
         pagina++;
       } while (pagina <= totalPages);
