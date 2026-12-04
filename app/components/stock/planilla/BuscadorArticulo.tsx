@@ -15,20 +15,25 @@ export default function BuscadorArticulo({
   error,
   onElegir,
   inputRef,
+  deshabilitado = false,
 }: {
   articulos: ArticuloStock[];
   cargando: boolean;
   error: string | null;
   onElegir: (articulo: ArticuloStock) => void;
   inputRef: RefObject<HTMLInputElement | null>;
+  // Planilla trabada: no se agregan renglones y no se muestran sugerencias.
+  deshabilitado?: boolean;
 }) {
   const [texto, setTexto] = useState("");
   const [seleccion, setSeleccion] = useState(0);
 
   const resultados = useMemo(() => buscarArticulos(articulos, texto), [articulos, texto]);
   const activo = Math.min(seleccion, Math.max(resultados.length - 1, 0));
+  const abierto = !deshabilitado && texto.trim() !== "";
 
   function elegir(articulo: ArticuloStock) {
+    if (deshabilitado) return;
     onElegir(articulo);
     setTexto("");
     setSeleccion(0);
@@ -61,14 +66,15 @@ export default function BuscadorArticulo({
           setSeleccion(0);
         }}
         onKeyDown={handleKeyDown}
+        disabled={deshabilitado}
         placeholder={cargando ? "Cargando artículos…" : "Buscar por código, marca o descripción…"}
         aria-label="Buscar artículo"
         role="combobox"
-        aria-expanded={resultados.length > 0}
+        aria-expanded={abierto && resultados.length > 0}
         aria-controls="planilla-resultados"
         autoComplete="off"
       />
-      {texto.trim() !== "" && (
+      {abierto && (
         <ul
           id="planilla-resultados"
           role="listbox"
