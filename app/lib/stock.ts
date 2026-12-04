@@ -37,6 +37,9 @@ export type MovimientoStock = {
   // Solo viene en el feed global (GET /api/stock/movimientos), no en el
   // historial de un artículo puntual.
   articulo?: { id: number; marca: string; codigo: string; descripcion: string };
+  // Planilla de movimientos a la que pertenece (null = movimiento suelto).
+  planillaId: number | null;
+  planilla?: { id: number; nota: string | null } | null;
 };
 
 export type FilaReposicion = {
@@ -79,3 +82,33 @@ export const TIPO_MOVIMIENTO_LABELS: Record<TipoMovimiento, string> = {
 export function estaBajoMinimo(articulo: { cantidad: number; minimo: number | null }): boolean {
   return articulo.minimo !== null && articulo.cantidad <= articulo.minimo;
 }
+
+// Planilla de movimientos — ver backend/src/routes/stock.ts (/api/stock/planillas).
+export type TipoRenglon = "entrada" | "salida";
+export type AvisoRenglon =
+  | { tipo: "negativo" }
+  | { tipo: "factura_hoy"; salidas: { motivo: string | null; cantidad: number; createdAt: string }[] };
+export type ErrorRenglon = { indice: number; mensaje: string };
+export type RenglonPrevisto = {
+  indice: number;
+  articulo: { id: number; marca: string; codigo: string; descripcion: string };
+  tipo: TipoRenglon;
+  cantidad: number;
+  delta: number;
+  cantidadAntes: number;
+  cantidadDespues: number;
+  avisos: AvisoRenglon[];
+};
+export type ResumenPlanilla = {
+  entradas: number;
+  salidas: number;
+  unidadesQueEntran: number;
+  unidadesQueSalen: number;
+  quedanEnNegativo: number;
+};
+export type VistaPreviaPlanilla = {
+  renglones: RenglonPrevisto[];
+  errores: ErrorRenglon[];
+  resumen: ResumenPlanilla;
+};
+export type PlanillaStock = { id: number; nota: string | null; createdAt: string };
