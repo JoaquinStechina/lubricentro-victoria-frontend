@@ -133,7 +133,11 @@ export default function BuscadorArticulo({
                   e.preventDefault();
                   elegir(a);
                 }}
-                onMouseEnter={() => setSeleccion(i)}
+                // onMouseMove y no onMouseEnter: si la lista scrollea con las flechas,
+                // la opción que queda bajo un mouse quieto no le gana a la del teclado.
+                onMouseMove={() => {
+                  if (i !== activo) setSeleccion(i);
+                }}
                 className={cn("cursor-pointer px-3 py-1.5 text-sm", i === activo && "bg-muted")}
               >
                 {a.marca} <span className="font-mono text-xs">{a.codigo}</span>
