@@ -370,7 +370,9 @@ export default function PlanillaView() {
           Buscá un artículo, elegilo con Enter y escribí la cantidad. Cada renglón queda guardado en el borrador.
         </p>
       ) : (
-        <Table>
+        // scroll-mb: al pasar el foco de un campo a otro, el navegador lo deja
+        // por encima del pie fijo en vez de pegado al borde, donde el pie lo tapa.
+        <Table className="[&_button]:scroll-mb-36 [&_input]:scroll-mb-36">
           <TableHeader>
             <TableRow>
               <TableHead>Artículo</TableHead>
